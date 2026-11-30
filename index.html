@@ -3486,7 +3486,7 @@
   <div class="screen" id="screen-activities-list">
     <div class="act-header">
       <h1>Activités</h1>
-      <p>Découvrez votre prochaine sortie</p>
+      <p>Rejoins une sortie prévue, ou lance la tienne</p>
     </div>
 
     <div class="act-filter-pills">
@@ -3497,6 +3497,7 @@
     </div>
     <div class="act-explore-link" onclick="openCategoryExplorer()">Explorer les catégories →</div>
 
+    <div id="upcoming-outings-section"></div>
     <div id="venues-pour-vous-section"></div>
     <div id="venues-nearby-section"></div>
 
@@ -4862,7 +4863,7 @@ function showScreen(name){
     if(name==='swipe' && !swipeInitialized){ initSwipe(); }
     if(name==='swipe'){ updateDiscoverFiltersBadge(); }
     if(name==='home'){ goHomeStep(1); renderWeeklyDigest(); updateHomeGreeting(); setTimeout(() => { try{ maybeAskForNotifications(0); } catch(e){} }, 2500); }
-    if(name==='activities-list'){ renderVenueRecommendations(); }
+    if(name==='activities-list'){ renderUpcomingOutingsTop(); renderVenueRecommendations(); }
     if(name==='matches'){ renderMatchesList(); }
     if(name==='messages'){ renderMessagesList(); }
     if(name==='profile'){ renderProfileScreen(); }
@@ -11338,15 +11339,15 @@ async function renderVenueRecommendations(){
 
   if(pourVousPicks.length){
     pourVousSection.innerHTML = `
-      <div class="act-section-title"><h2>💜 Pour vous</h2></div>
-      <div class="act-section-sub">Des activités qui correspondent à vos passions</div>
+      <div class="act-section-title"><h2>💡 Idées de sorties pour vous</h2></div>
+      <div class="act-section-sub">Des lieux réels qui collent à tes passions. Ouvre-en un et touche « Organiser une sortie ici » pour y aller à plusieurs.</div>
       <div class="venue-tile-grid">${pourVousPicks.map(a => buildVenueTileHtml(a, a.venue, a.distanceKm)).join('')}</div>
     `;
   } else {
     // État vide propre : jamais de remplissage artificiel, la section reste
     // visible avec une invitation à compléter ses passions.
     pourVousSection.innerHTML = `
-      <div class="act-section-title"><h2>💜 Pour vous</h2></div>
+      <div class="act-section-title"><h2>💡 Idées de sorties pour vous</h2></div>
       <div class="act-section-sub" style="padding:14px 20px; background:#fff; border-radius:16px; margin:0 20px 20px; text-align:center; box-shadow:0 3px 10px rgba(62,31,68,0.06);">
         Aucune activité ne correspond encore à vos passions.<br>
         <span style="color:var(--orange-deep); font-weight:700; cursor:pointer;" onclick="openInterestsEditor()">Modifiez vos centres d'intérêt →</span>
@@ -11356,8 +11357,8 @@ async function renderVenueRecommendations(){
 
   if(nearbyPicks.length){
     nearbySection.innerHTML = `
-      <div class="act-section-title"><h2>📍 Près de chez vous</h2></div>
-      <div class="act-section-sub">Les activités les plus proches de vous</div>
+      <div class="act-section-title"><h2>📍 Idées près de chez toi</h2></div>
+      <div class="act-section-sub">Les lieux les plus proches de toi</div>
       ${!usingRealLocation ? `<div class="act-section-sub" style="margin-top:-4px;">📍 Distance approximative</div>` : ''}
       <div class="venue-tile-grid">${nearbyPicks.map(a => buildVenueTileHtml(a, a.venue, a.distanceKm)).join('')}</div>
     `;
@@ -11645,6 +11646,35 @@ async function showCatalogFullList(presetCategory){
 function memberActivityCatalogCategories(a){
   if(INTEREST_KEY_TO_CATALOG_CATEGORIES[a.category]) return INTEREST_KEY_TO_CATALOG_CATEGORIES[a.category];
   return CATALOG_CATEGORIES.some(c => c.label === a.category) ? [a.category] : [];
+}
+
+// Sorties datées créées par les membres, en tête de l'écran Activités :
+// avant, elles n'apparaissaient qu'en bas de « Voir toutes les activités »,
+// derrière les idées de lieux, et on croyait qu'il n'y en avait aucune.
+async function renderUpcomingOutingsTop(){
+  const box = document.getElementById('upcoming-outings-section');
+  if(!box || !supabaseClient) return;
+  const head = `<div class="act-section-title"><h2>📅 Sorties prévues</h2></div>
+    <div class="act-section-sub">Des sorties datées, créées par les membres : tu peux les rejoindre</div>`;
+  try{
+    const all = await fetchActiveUpcomingActivities();
+    const list = (all || []).map(a => ({ ...a, distanceKm: getActivityDistanceKm(a) }))
+      .filter(a => a.distanceKm == null || a.distanceKm <= activityRadius)
+      .sort((x,y) => (x.activity_date || '9999').localeCompare(y.activity_date || '9999') || (x.activity_time || '').localeCompare(y.activity_time || ''));
+    if(!list.length){
+      box.innerHTML = head + `<div style="margin:0 20px 18px; padding:18px 16px; background:#fff; border-radius:16px; text-align:center; box-shadow:0 3px 10px rgba(62,31,68,0.06); font-size:13.5px; color:var(--plum); line-height:1.5;">
+        Aucune sortie prévue près de toi pour l'instant.<br>Lance la première : les membres qui partagent tes passions pourront te rejoindre 🍊
+        <div><button class="btn-primary" style="margin-top:12px; padding:10px 18px; width:auto;" onclick="openCreateActivityReal()">Créer une sortie</button></div>
+      </div>`;
+      return;
+    }
+    const cards = await Promise.all(list.slice(0, 3).map(a => buildActivityCardHtml(a)));
+    box.innerHTML = head + `<div style="padding:0 20px;">${cards.join('')}</div>` +
+      (list.length > 3 ? `<div style="padding:0 20px 14px;"><div class="act-see-all" onclick="showActivityFullList()">Voir les ${list.length} sorties prévues →</div></div>` : '<div style="height:8px;"></div>');
+  } catch(e){
+    console.warn('[Activités] Sorties prévues indisponibles :', e.message);
+    box.innerHTML = '';
+  }
 }
 
 async function renderMemberOutingsList(){
