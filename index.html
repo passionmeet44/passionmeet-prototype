@@ -5752,6 +5752,8 @@ async function acceptPendingConsent(){
 }
 
 function mapSupabaseProfileToMyProfile(row){
+  // Ne marque l'inscription comme terminée que si Supabase le dit vraiment
+  myProfile.onboardingCompleted = !!(row && row.onboarding_completed);
   if(!row) return;
   myProfile.supabaseId = row.id;
   myProfile.name = row.first_name || myProfile.name;
@@ -5850,9 +5852,15 @@ async function saveProfileToSupabase(){
       min_age: myProfile.ageMin,
       max_age: myProfile.ageMax,
       max_distance: myProfile.radiusKm,
-      onboarding_completed: true,
       updated_at: new Date().toISOString()
     };
+    // « Inscription terminée » uniquement quand la personne a vraiment fini
+    // le parcours d'inscription. Avant ce correctif, un profil
+    // tout juste créé et encore vide était marqué terminé dès la connexion,
+    // et la personne sautait l'inscription au lancement suivant.
+    if(myProfile.onboardingCompleted === true){
+      payload.onboarding_completed = true;
+    }
     if(myProfile.termsAcceptedAt) payload.terms_accepted_at = myProfile.termsAcceptedAt;
     if(myProfile.sensitiveConsentAt) payload.sensitive_data_consent_at = myProfile.sensitiveConsentAt;
     if(Array.isArray(myProfile.subPassions)) payload.sub_passions = myProfile.subPassions;
@@ -6098,7 +6106,13 @@ try{
       if(supaProfile){
         mapSupabaseProfileToMyProfile(supaProfile);
         profileSource = 'supabase';
-        saveProfileLocally();
+        // Copie locale seulement : le profil vient d'être lu, inutile (et
+        // dangereux pour un compte neuf) de le réécrire aussitôt dans Supabase.
+        try{
+          localStorage.setItem('pm_profile', JSON.stringify(myProfile));
+          if(myProfile.onboardingCompleted === true) localStorage.setItem('pm_onboarded', '1');
+          else localStorage.removeItem('pm_onboarded');
+        } catch(e){}
       } else {
         profileSource = 'local';
         const onboarded = localStorage.getItem('pm_onboarded');
@@ -6180,7 +6194,7 @@ try{
 function saveProfileLocally(){
   try{
     localStorage.setItem('pm_profile', JSON.stringify(myProfile));
-    localStorage.setItem('pm_onboarded', '1');
+    if(myProfile.onboardingCompleted === true) localStorage.setItem('pm_onboarded', '1');
   } catch(e){}
   // Tentative en arrière-plan, sans bloquer l'UI ni casser le flux si Supabase échoue
   saveProfileToSupabase();
@@ -6661,6 +6675,7 @@ function finishSignup(){
   myProfile.ageMin = parseInt(document.getElementById('prefs-age-min').value);
   myProfile.ageMax = parseInt(document.getElementById('prefs-age-max').value);
   currentRadius = myProfile.radiusKm;
+  myProfile.onboardingCompleted = true;
   updateHomeGreeting();
   renderProfileScreen();
   saveProfileLocally();
