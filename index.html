@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PassionMeet">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>PassionMeet — Prototype</title>
+<title>PassionMeet — Rencontres et sorties par passion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -2452,6 +2452,21 @@
   .mb-shared{ position:absolute; top:9px; left:9px; margin:0 !important; font-size:10.5px; font-weight:800; color:#fff; padding:4px 8px; border-radius:999px;
     background:linear-gradient(135deg, var(--orange), var(--orange-deep)); box-shadow:0 2px 6px rgba(0,0,0,0.2); }
 </style>
+<style id="pm-beta-feedback">
+  .bf-card{ max-height:88vh; overflow-y:auto; max-width:440px !important; padding:20px 18px calc(env(safe-area-inset-bottom) + 18px) !important; }
+  .bf-q{ margin-top:18px; }
+  .bf-q-title{ font-size:14px; font-weight:700; color:var(--plum); line-height:1.4; margin-bottom:8px; }
+  .bf-q-title span{ color:#B07AB1; font-weight:800; margin-right:4px; }
+  .bf-opts{ display:flex; flex-wrap:wrap; gap:7px; }
+  .bf-opt{ border:1.5px solid rgba(139,90,140,0.28); background:#fff; color:var(--plum); border-radius:999px; padding:8px 13px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .bf-opt.on{ background:linear-gradient(135deg,#8B5A8C,#6B3A6E); border-color:transparent; color:#fff; }
+  .bf-scale .bf-opt{ min-width:38px; padding:8px 0; text-align:center; flex:1 0 34px; }
+  .bf-scale-legend{ display:flex; justify-content:space-between; font-size:11.5px; color:#9A8A9C; margin-top:5px; }
+  .bf-text{ width:100%; min-height:74px; box-sizing:border-box; }
+  .bf-err{ display:none; color:#C0392B; font-size:13px; margin-top:12px; text-align:center; }
+  body.dark-mode .bf-opt{ background:transparent; color:inherit; border-color:rgba(255,255,255,0.25); }
+  body.dark-mode .bf-q-title{ color:inherit; }
+</style>
 <style id="pm-consent">
   .wiz-consent{ display:flex; gap:10px; align-items:flex-start; margin-top:16px; padding:12px 14px; background:rgba(139,90,140,0.07); border-radius:14px; font-size:13px; line-height:1.45; color:var(--plum); text-align:left; cursor:pointer; }
   .wiz-consent input{ width:20px; height:20px; flex:0 0 20px; margin:1px 0 0; accent-color:#8B5A8C; }
@@ -3097,6 +3112,7 @@
 
     <div class="pm-section-title">Réglages</div>
     <div class="pm-list">
+      <div class="pm-row" onclick="openBetaFeedback()"><div class="pm-icon orange"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg></div><div class="pm-label">Donner mon avis sur la bêta<div class="pm-sub" id="bf-menu-sub">12 questions, 3 minutes</div></div><div class="pm-chevron">›</div></div>
       <div class="pm-row" onclick="premiumReturnScreen='profile'; showScreen('premium')"><div class="pm-icon orange"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></div><div class="pm-label">PassionMeet+<div class="pm-sub">Voir qui t'a liké, likes illimités</div></div><div class="pm-chevron">›</div></div>
       <div class="pm-row" style="cursor:default;"><div class="pm-icon orange"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div><div class="pm-label">Notifications<div class="pm-sub" id="push-status">Messages, invitations, matchs</div></div><div class="switch" id="switch-push" onclick="togglePushNotifications()"></div></div>
       <div class="pm-row" style="cursor:default;"><div class="pm-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></div><div class="pm-label">Mode sombre</div><div class="switch" id="switch-dark-mode" onclick="toggleDarkMode()"></div></div>
@@ -3157,6 +3173,20 @@
     </div>
     <div class="cp-meta" style="font-size:13px; margin:0 0 14px; line-height:1.5;">Ces personnes aimeraient faire ta connaissance. Si tu acceptes, la discussion s'ouvre dans tes messages.</div>
     <div id="invitations-list"></div>
+  </div>
+
+  <div class="tag-comment-overlay" id="beta-feedback-overlay" onclick="if(event.target===this) closeBetaFeedback()">
+    <div class="lp-card bf-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--plum);">Ton avis sur la bêta 🍊</div>
+        <button onclick="closeBetaFeedback()" aria-label="Fermer" style="border:none; background:none; font-size:24px; line-height:1; color:#9A8A9C; cursor:pointer; padding:4px 6px;">×</button>
+      </div>
+      <div class="cp-meta" style="font-size:13px; line-height:1.5; margin-top:6px;">3 minutes pour aider PassionMeet à s'améliorer. Réponds franchement, même si c'est négatif : c'est ce qui sert le plus.</div>
+      <div id="bf-questions"></div>
+      <div class="bf-err" id="bf-err"></div>
+      <button class="btn-primary" id="bf-submit" style="width:100%; margin-top:18px;" onclick="submitBetaFeedback()">Envoyer mon avis</button>
+      <div class="cp-meta" style="font-size:11.5px; text-align:center; margin-top:10px;">Tes réponses servent uniquement à améliorer PassionMeet et ne sont pas partagées.</div>
+    </div>
   </div>
 
   <div class="tag-comment-overlay" id="consent-overlay">
@@ -5527,12 +5557,166 @@ async function ensureSupabaseProfile(user){
 // Compte suspendu → écran bloquant. Membre inscrit avant l'ajout des cases de
 // consentement → on lui demande une fois de les valider.
 let pmConsentAsked = false;
+// ===== Questionnaire de fin de bêta (remplace le Google Forms) =====
+// Réponses rangées dans la table beta_feedback (une par personne, modifiable).
+const BETA_FEEDBACK_QUESTIONS = [
+  { id:'q1', label:'Comment as-tu connu PassionMeet ?', type:'single', options:['Facebook','Un ou une ami(e)','Allan directement','Autre'] },
+  { id:'q2', label:'Tu es venu(e) surtout pour…', type:'multi', options:['Amitié','Amour','Sorties','Curiosité'] },
+  { id:'q3', label:"L'inscription t'a paru simple ?", type:'scale', min:1, max:5, low:'Compliquée', high:'Très simple' },
+  { id:'q4', label:'As-tu eu au moins un match ou une invitation acceptée ?', type:'single', options:['Oui','Non'] },
+  { id:'q5', label:"As-tu participé à une vraie sortie grâce à l'appli ?", type:'single', options:['Oui','Non','Pas encore mais prévu'] },
+  { id:'q6', label:'Y avait-il assez de monde près de chez toi ?', type:'scale', min:1, max:5, low:'Personne', high:'Plein' },
+  { id:'q7', label:"Les idées de sorties (lieux réels) t'ont-elles donné envie ?", type:'scale', min:1, max:5, low:'Pas du tout', high:'Beaucoup' },
+  { id:'q8', label:'Quand tu cherches une sortie, tu voudrais…', type:'single', options:['Filtrer sur plusieurs passions à la fois','Une sortie qui enchaîne plusieurs activités','Les deux','Aucun des deux'] },
+  { id:'q9', label:"Qu'est-ce qui t'a le plus plu ?", type:'text' },
+  { id:'q10', label:"Qu'est-ce qui t'a gêné(e) ou bloqué(e) ?", type:'text' },
+  { id:'q11', label:"Tu t'es senti(e) en sécurité sur l'appli ?", type:'scale', min:1, max:5, low:'Pas du tout', high:'Totalement' },
+  { id:'q12', label:'Tu recommanderais PassionMeet à un(e) ami(e) ?', type:'scale', min:0, max:10, low:'Jamais', high:'Sans hésiter' }
+];
+let betaFeedbackAnswers = {};
+let betaFeedbackAlreadySent = false;
+
+function pmEsc(t){ return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderBetaFeedback(){
+  const box = document.getElementById('bf-questions');
+  if(!box) return;
+  box.innerHTML = BETA_FEEDBACK_QUESTIONS.map((q, i) => {
+    const a = betaFeedbackAnswers[q.id];
+    let body = '';
+    if(q.type === 'single' || q.type === 'multi'){
+      body = '<div class="bf-opts">' + q.options.map(o => {
+        const on = q.type === 'multi' ? (Array.isArray(a) && a.includes(o)) : a === o;
+        return `<button type="button" class="bf-opt${on ? ' on' : ''}" onclick="pickBetaFeedback('${q.id}', ${JSON.stringify(o).replace(/"/g,'&quot;')})">${pmEsc(o)}</button>`;
+      }).join('') + '</div>';
+    } else if(q.type === 'scale'){
+      let btns = '';
+      for(let v = q.min; v <= q.max; v++){
+        btns += `<button type="button" class="bf-opt${a === v ? ' on' : ''}" onclick="pickBetaFeedback('${q.id}', ${v})">${v}</button>`;
+      }
+      body = `<div class="bf-opts bf-scale">${btns}</div><div class="bf-scale-legend"><span>${pmEsc(q.low)}</span><span>${pmEsc(q.high)}</span></div>`;
+    } else {
+      body = `<textarea class="form-textarea bf-text" maxlength="1000" placeholder="Écris ce que tu veux…" oninput="betaFeedbackAnswers['${q.id}'] = this.value">${pmEsc(a || '')}</textarea>`;
+    }
+    return `<div class="bf-q"><div class="bf-q-title"><span>${i + 1}.</span>${pmEsc(q.label)}</div>${body}</div>`;
+  }).join('');
+}
+
+function pickBetaFeedback(qid, value){
+  const q = BETA_FEEDBACK_QUESTIONS.find(x => x.id === qid);
+  if(!q) return;
+  if(q.type === 'multi'){
+    const cur = Array.isArray(betaFeedbackAnswers[qid]) ? betaFeedbackAnswers[qid] : [];
+    betaFeedbackAnswers[qid] = cur.includes(value) ? cur.filter(x => x !== value) : cur.concat([value]);
+  } else {
+    betaFeedbackAnswers[qid] = value;
+  }
+  renderBetaFeedback();
+}
+
+async function loadMyBetaFeedback(){
+  if(!supabaseClient || !myProfile.supabaseId) return null;
+  try{
+    const { data, error } = await supabaseClient.from('beta_feedback')
+      .select('answers').eq('profile_id', myProfile.supabaseId).maybeSingle();
+    if(error) throw error;
+    return data;
+  } catch(e){
+    console.warn('[Avis bêta] Lecture impossible :', e.message);
+    return null;
+  }
+}
+
+async function openBetaFeedback(){
+  const existing = await loadMyBetaFeedback();
+  betaFeedbackAlreadySent = !!existing;
+  betaFeedbackAnswers = (existing && existing.answers) ? { ...existing.answers } : {};
+  document.getElementById('bf-err').style.display = 'none';
+  document.getElementById('bf-submit').textContent = betaFeedbackAlreadySent ? 'Mettre à jour mon avis' : 'Envoyer mon avis';
+  renderBetaFeedback();
+  document.getElementById('beta-feedback-overlay').classList.add('show');
+}
+
+function closeBetaFeedback(){
+  document.getElementById('beta-feedback-overlay').classList.remove('show');
+  try{ localStorage.setItem('pm_bf_later', String(Date.now())); }catch(e){}
+}
+
+async function submitBetaFeedback(){
+  const err = document.getElementById('bf-err');
+  const btn = document.getElementById('bf-submit');
+  const answered = BETA_FEEDBACK_QUESTIONS.filter(q => {
+    const a = betaFeedbackAnswers[q.id];
+    return Array.isArray(a) ? a.length > 0 : (a !== undefined && a !== null && String(a).trim() !== '');
+  }).length;
+  if(answered < 6){
+    err.textContent = 'Réponds au moins à la moitié des questions, s\'il te plaît 🙏';
+    err.style.display = 'block';
+    return;
+  }
+  if(!supabaseClient || !myProfile.supabaseId){
+    err.textContent = 'Connexion indisponible, réessaie dans un instant.';
+    err.style.display = 'block';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Envoi…';
+  const answers = { ...betaFeedbackAnswers };
+  ['q9','q10'].forEach(k => { if(typeof answers[k] === 'string') answers[k] = answers[k].trim().slice(0, 1000); });
+  try{
+    let error;
+    if(betaFeedbackAlreadySent){
+      ({ error } = await supabaseClient.from('beta_feedback').update({ answers }).eq('profile_id', myProfile.supabaseId));
+    } else {
+      ({ error } = await supabaseClient.from('beta_feedback').insert({ profile_id: myProfile.supabaseId, answers }));
+    }
+    if(error) throw error;
+    betaFeedbackAlreadySent = true;
+    document.getElementById('beta-feedback-overlay').classList.remove('show');
+    const sub = document.getElementById('bf-menu-sub');
+    if(sub) sub.textContent = 'Merci ! Tu peux modifier ton avis';
+    showToast('Merci pour ton avis ! 🍊', '💜');
+  } catch(e){
+    console.warn('[Avis bêta] Envoi impossible :', e.message);
+    err.textContent = "L'envoi a échoué, réessaie.";
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    if(btn.textContent === 'Envoi…') btn.textContent = betaFeedbackAlreadySent ? 'Mettre à jour mon avis' : 'Envoyer mon avis';
+  }
+}
+
+// Proposition automatique : après 10 jours d'utilisation, pendant la bêta,
+// une fois tous les 5 jours au maximum tant que la personne n'a pas répondu.
+async function maybeAskBetaFeedback(row){
+  try{
+    if(!row || !row.created_at || !row.onboarding_completed || pmConsentAsked) return;
+    const now = Date.now();
+    if(now > new Date('2027-02-01T00:00:00+01:00').getTime()) return;
+    if(now - new Date(row.created_at).getTime() < 10 * 86400000) return;
+    let later = 0;
+    try{ later = parseInt(localStorage.getItem('pm_bf_later') || '0', 10) || 0; }catch(e){}
+    if(now - later < 5 * 86400000) return;
+    const existing = await loadMyBetaFeedback();
+    if(existing){
+      const sub = document.getElementById('bf-menu-sub');
+      if(sub) sub.textContent = 'Merci ! Tu peux modifier ton avis';
+      return;
+    }
+    setTimeout(() => {
+      if(document.querySelector('.tag-comment-overlay.show, .match-overlay.show')) return;
+      openBetaFeedback();
+    }, 4000);
+  } catch(e){ /* jamais bloquant */ }
+}
+
 function pmAfterProfileLoaded(row){
   if(!row) return;
   if(row.suspended_at){
     document.getElementById('suspended-overlay').classList.add('show');
     return;
   }
+  setTimeout(() => maybeAskBetaFeedback(row), 0);
   if(pmConsentAsked || !row.onboarding_completed || !('terms_accepted_at' in row)) return;
   const needTerms = !row.terms_accepted_at;
   const needSensitive = !!row.gender_preferences && !row.sensitive_data_consent_at;
